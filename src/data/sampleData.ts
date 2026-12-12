@@ -1,13 +1,8 @@
 import { addDays, daysBetween } from '../domain/dates'
 import { cuitCheckDigit } from '../domain/format'
+import { rng } from './rng'
+import { generateSampleSuppliers } from './sampleSuppliers'
 import type { Customer, Data, Document, ReceiptLine, Receipt, TaxCondition, WithholdingType } from '../domain/types'
-
-function rng(seed: number) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) % 4294967296
-    return seed / 4294967296
-  }
-}
 
 type Profile = 'onTime' | 'late' | 'delinquent' | 'partial' | 'advance' | 'new'
 
@@ -267,5 +262,5 @@ export function generateSampleData(today: string): Data {
   }
 
   receipts.sort((a, b) => a.date.localeCompare(b.date))
-  return { users: SAMPLE_USERS, customers, documents: [...invoices, ...notes], receipts }
+  return { users: SAMPLE_USERS, customers, documents: [...invoices, ...notes], receipts, ...generateSampleSuppliers(today) }
 }

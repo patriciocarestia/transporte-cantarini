@@ -24,8 +24,8 @@ const MODULES: Record<string, { title: string; icon: ReactNode; text: string; po
   gastos: {
     title: 'Gastos',
     icon: <Fuel size={28} />,
-    text: 'Combustible, peajes, reparaciones y proveedores, asignados a cada camión o viaje.',
-    points: ['Gasto por camión y por mes', 'Cuenta corriente de proveedores', 'Cruce con los viajes para ver el margen'],
+    text: 'Combustible, peajes y reparaciones, asignados a cada camión o viaje.',
+    points: ['Gasto por camión y por mes', 'Usa las facturas de proveedores ya cargadas', 'Cruce con los viajes para ver el margen'],
   },
 }
 

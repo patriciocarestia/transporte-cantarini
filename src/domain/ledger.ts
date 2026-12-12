@@ -1,7 +1,7 @@
 import { daysBetween, startOfMonth } from './dates'
-import type { Allocation, Customer, Data, DocType, Document, Id, Receipt, ReceiptLine } from './types'
+import type { Allocation, Book, Customer, DocType, Document, Id, Receipt, ReceiptLine } from './types'
 
-export const isCredit = (t: DocType) => t === 'NCA' || t === 'NCB'
+export const isCredit = (t: DocType) => t === 'NCA' || t === 'NCB' || t === 'NCC'
 export const isDebit = (t: DocType) => !isCredit(t)
 export const isActive = (x: { audit: { voided?: unknown } }) => !x.audit.voided
 
@@ -9,7 +9,7 @@ export const linesTotal = (ls: ReceiptLine[]) => ls.reduce((s, l) => s + l.amoun
 export const cashTotal = (ls: ReceiptLine[]) => ls.filter((l) => l.kind === 'payment').reduce((s, l) => s + l.amount, 0)
 export const withholdingsTotal = (ls: ReceiptLine[]) => ls.filter((l) => l.kind === 'withholding').reduce((s, l) => s + l.amount, 0)
 const sumAllocations = (as: Allocation[] = []) => as.reduce((s, a) => s + a.amount, 0)
-export function allocatedByDocument(d: Data): Map<Id, number> {
+export function allocatedByDocument(d: Book): Map<Id, number> {
   const m = new Map<Id, number>()
   const add = (as: Allocation[] = []) => as.forEach((a) => m.set(a.documentId, (m.get(a.documentId) ?? 0) + a.amount))
   d.receipts.filter(isActive).forEach((r) => add(r.allocations))
@@ -41,7 +41,7 @@ export interface OpenItem {
   bucket: Bucket
 }
 
-export function openItems(d: Data, today: string, customerId?: Id): OpenItem[] {
+export function openItems(d: Book, today: string, customerId?: Id): OpenItem[] {
   const applied = allocatedByDocument(d)
   return d.documents
     .filter((c) => isActive(c) && isDebit(c.type) && (!customerId || c.customerId === customerId))
@@ -65,7 +65,7 @@ export interface Summary {
 }
 
 const emptyBuckets = (): Record<Bucket, number> => ({ current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90: 0 })
-export function unappliedCredit(d: Data, customerId: Id): number {
+export function unappliedCredit(d: Book, customerId: Id): number {
   const fromReceipts = d.receipts
     .filter((x) => isActive(x) && x.customerId === customerId)
     .reduce((s, x) => s + linesTotal(x.lines) - sumAllocations(x.allocations), 0)
@@ -75,7 +75,7 @@ export function unappliedCredit(d: Data, customerId: Id): number {
   return fromReceipts + fromNotes
 }
 
-export function customerSummary(d: Data, customerId: Id, today: string): Summary {
+export function customerSummary(d: Book, customerId: Id, today: string): Summary {
   const items = openItems(d, today, customerId)
   const byBucket = emptyBuckets()
   items.forEach((p) => (byBucket[p.bucket] += p.balance))
@@ -92,7 +92,7 @@ export function customerSummary(d: Data, customerId: Id, today: string): Summary
   }
 }
 
-export function balanceFromMovements(d: Data, customerId: Id): number {
+export function balanceFromMovements(d: Book, customerId: Id): number {
   const mine = d.documents.filter((c) => isActive(c) && c.customerId === customerId)
   const debits = mine.filter((c) => isDebit(c.type)).reduce((s, c) => s + c.total, 0)
   const credits = mine.filter((c) => isCredit(c.type)).reduce((s, c) => s + c.total, 0)
@@ -107,6 +107,8 @@ export const DOC_TYPE_NAME: Record<DocType, string> = {
   NDB: 'Nota de débito B',
   NCA: 'Nota de crédito A',
   NCB: 'Nota de crédito B',
+  FC: 'Factura C',
+  NCC: 'Nota de crédito C',
   OB: 'Saldo inicial',
 }
 
@@ -151,7 +153,7 @@ export interface LedgerRow {
   detail?: string
 }
 
-export function customerLedger(d: Data, customerId: Id): LedgerRow[] {
+export function customerLedger(d: Book, customerId: Id): LedgerRow[] {
   const rows: Omit<LedgerRow, 'balance'>[] = []
   for (const c of d.documents.filter((x) => x.customerId === customerId)) {
     const credit = isCredit(c.type)
@@ -206,12 +208,12 @@ export function allocateFifo(items: OpenItem[], amount: number): Allocation[] {
   return out
 }
 
-export function findDuplicate(d: Data, c: Pick<Document, 'type' | 'pointOfSale' | 'number'>): Document | undefined {
+export function findDuplicate(d: Book, c: Pick<Document, 'type' | 'pointOfSale' | 'number'>): Document | undefined {
   if (c.type === 'OB') return undefined
   return d.documents.find((x) => isActive(x) && x.type === c.type && x.pointOfSale === c.pointOfSale && x.number === c.number)
 }
 
-export function findCustomerByCuit(d: Data, cuit: string): Customer | undefined {
+export function findCustomerByCuit(d: Book, cuit: string): Customer | undefined {
   const clean = cuit.replace(/\D/g, '')
   return d.customers.find((c) => c.cuit === clean)
 }
@@ -230,7 +232,7 @@ export interface Dashboard {
   ranking: { customer: Customer; summary: Summary }[]
 }
 
-export function dashboard(d: Data, today: string): Dashboard {
+export function dashboard(d: Book, today: string): Dashboard {
   const byBucket = emptyBuckets()
   let overdue = 0
   let current = 0

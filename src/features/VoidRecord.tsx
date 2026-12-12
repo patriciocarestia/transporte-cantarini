@@ -4,6 +4,7 @@ import { useCurrentUser } from '../app/context'
 import { BusinessError, repo, useData, type VoidableKind } from '../data/repository'
 import { formatDate, money } from '../domain/format'
 import { documentLabel, linesTotal, receiptLabel } from '../domain/ledger'
+import { payablesBook, paymentLabel } from '../domain/payables'
 import type { Id } from '../domain/types'
 import { Button, Field, Modal, useToast } from '../ui/ui'
 
@@ -13,12 +14,14 @@ export function VoidRecord({ kind, id, onClose }: { kind: VoidableKind; id: Id; 
   const toast = useToast()
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
-  const doc = kind === 'document' ? d.documents.find((x) => x.id === id) : undefined
-  const receipt = kind === 'receipt' ? d.receipts.find((x) => x.id === id) : undefined
+  const payable = kind === 'bill' || kind === 'supplierPayment'
+  const book = payable ? payablesBook(d) : d
+  const doc = kind === 'document' || kind === 'bill' ? book.documents.find((x) => x.id === id) : undefined
+  const receipt = doc ? undefined : book.receipts.find((x) => x.id === id)
   const record = doc ?? receipt
   if (!record) return null
-  const customer = d.customers.find((x) => x.id === record.customerId)
-  const label = doc ? documentLabel(doc) : receiptLabel(receipt!)
+  const customer = book.customers.find((x) => x.id === record.customerId)
+  const label = doc ? documentLabel(doc) : payable ? paymentLabel(receipt!) : receiptLabel(receipt!)
   const amount = doc ? doc.total : linesTotal(receipt!.lines)
 
   function submit() {

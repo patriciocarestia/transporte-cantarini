@@ -363,7 +363,7 @@ function ReceiptBreakdown({ receipt }: { receipt: Receipt }) {
   )
 }
 
-function Figure({
+export function Figure({
   title,
   value,
   note,

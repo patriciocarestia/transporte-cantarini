@@ -10,6 +10,9 @@ const audit = { createdBy: 'u1', createdAt: '2026-12-01T10:00:00Z' }
 function base(): Data {
   return {
     users: [{ id: 'u1', name: 'Test', email: 't@t' }],
+    suppliers: [],
+    bills: [],
+    supplierPayments: [],
     customers: [
       {
         id: 'c1',

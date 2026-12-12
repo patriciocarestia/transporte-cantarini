@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { navigate, useCurrentUser } from '../app/context'
-import { BusinessError, repo, useData, type NewCustomer } from '../data/repository'
+import { BusinessError, repo, useData, type NewSupplier } from '../data/repository'
 import { localToday } from '../domain/dates'
 import { formatCuit, isValidCuit } from '../domain/format'
-import { findCustomerByCuit } from '../domain/ledger'
+import { SUPPLIER_CATEGORIES } from '../data/sampleSuppliers'
 import type { Id, TaxCondition } from '../domain/types'
 import { Button, Field, Input, Modal, Select, useToast } from '../ui/ui'
 
@@ -36,13 +36,16 @@ const PROVINCES = [
 
 const TAX_CONDITIONS: TaxCondition[] = ['Responsable Inscripto', 'Monotributo', 'Exento', 'Consumidor Final']
 
-export function CustomerForm({ id, onClose }: { id?: Id; onClose: () => void }) {
+export function CustomerForm({ id, supplier, onClose }: { id?: Id; supplier?: boolean; onClose: () => void }) {
   const d = useData()
   const me = useCurrentUser()
   const toast = useToast()
-  const existing = d.customers.find((c) => c.id === id)
-  const [f, setF] = useState<NewCustomer>(
-    existing ?? {
+  const accounts = supplier ? d.suppliers : d.customers
+  const existing = accounts.find((c) => c.id === id)
+  const noun = supplier ? 'proveedor' : 'cliente'
+  const [f, setF] = useState<NewSupplier>({
+    category: SUPPLIER_CATEGORIES[0],
+    ...(existing ?? {
       legalName: '',
       cuit: '',
       address: '',
@@ -54,12 +57,12 @@ export function CustomerForm({ id, onClose }: { id?: Id; onClose: () => void }) 
       paymentTermDays: 30,
       createdOn: localToday(),
       active: true,
-    },
-  )
+    }),
+  })
   const [error, setError] = useState('')
-  const set = <K extends keyof NewCustomer>(k: K, v: NewCustomer[K]) => setF((x) => ({ ...x, [k]: v }))
+  const set = <K extends keyof NewSupplier>(k: K, v: NewSupplier[K]) => setF((x) => ({ ...x, [k]: v }))
   const clean = f.cuit.replace(/\D/g, '')
-  const other = clean.length === 11 ? findCustomerByCuit(d, clean) : undefined
+  const other = clean.length === 11 ? accounts.find((c) => c.cuit === clean) : undefined
   const cuitError =
     clean.length === 11 && !isValidCuit(clean)
       ? 'El CUIT no es válido (revisá el último dígito)'
@@ -72,13 +75,15 @@ export function CustomerForm({ id, onClose }: { id?: Id; onClose: () => void }) 
     if (!f.legalName.trim()) return setError('Falta la razón social')
     if (clean.length !== 11 || cuitError) return setError(cuitError ?? 'El CUIT tiene que tener 11 dígitos')
     try {
+      const { category, ...customer } = { ...f, cuit: clean }
       if (existing) {
-        repo.updateCustomer(existing.id, { ...f, cuit: clean })
-        toast('Datos del cliente actualizados')
+        if (supplier) repo.updateSupplier(existing.id, { ...customer, category })
+        else repo.updateCustomer(existing.id, customer)
+        toast(`Datos del ${noun} actualizados`)
       } else {
-        const c = repo.createCustomer({ ...f, cuit: clean }, me.id)
-        toast(`Cliente creado: ${c.legalName}`)
-        navigate(`clientes/${c.id}`)
+        const created = supplier ? repo.createSupplier({ ...customer, category }) : repo.createCustomer(customer, me.id)
+        toast(`${supplier ? 'Proveedor' : 'Cliente'} creado: ${created.legalName}`)
+        navigate(`${supplier ? 'proveedores' : 'clientes'}/${created.id}`)
       }
       onClose()
     } catch (e) {
@@ -89,7 +94,7 @@ export function CustomerForm({ id, onClose }: { id?: Id; onClose: () => void }) 
   return (
     <Modal
       onClose={onClose}
-      title={existing ? 'Editar cliente' : 'Nuevo cliente'}
+      title={`${existing ? 'Editar' : 'Nuevo'} ${noun}`}
       width="max-w-2xl"
       footer={
         <>
@@ -117,6 +122,15 @@ export function CustomerForm({ id, onClose }: { id?: Id; onClose: () => void }) 
             ))}
           </Select>
         </Field>
+        {supplier && (
+          <Field label="Rubro" className="sm:col-span-2">
+            <Select id="supplier-category" value={f.category} onChange={(e) => set('category', e.target.value)}>
+              {SUPPLIER_CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <Field label="Domicilio" className="sm:col-span-2">
           <Input id="customer-address" value={f.address} onChange={(e) => set('address', e.target.value)} />
         </Field>

@@ -1,6 +1,6 @@
 # Transporte Cantarini
 
-Sistema de gestión. Primer módulo: cuentas corrientes de clientes.
+Sistema de gestión: quién nos debe (clientes) y a quién le debemos (proveedores).
 
 Prototipo con datos de ejemplo guardados en el navegador (localStorage).
 

@@ -47,6 +47,10 @@ export interface Actions {
   viewDocument(id: Id): void
   newCustomer(): void
   editCustomer(id: Id): void
+  recordBill(opts?: { supplierId?: Id }): void
+  paySupplier(opts?: { supplierId?: Id; billId?: Id }): void
+  newSupplier(): void
+  editSupplier(id: Id): void
 }
 
 export const ActionsContext = createContext<Actions>(null as unknown as Actions)

@@ -25,7 +25,7 @@ export interface Customer {
   active: boolean
 }
 
-export type DocType = 'FA' | 'FB' | 'NDA' | 'NDB' | 'NCA' | 'NCB' | 'OB'
+export type DocType = 'FA' | 'FB' | 'NDA' | 'NDB' | 'NCA' | 'NCB' | 'FC' | 'NCC' | 'OB'
 
 export interface Allocation {
   documentId: Id
@@ -89,9 +89,22 @@ export interface User {
   email: string
 }
 
-export interface Data {
+export interface Supplier extends Customer {
+  category: string
+}
+
+export type Bill = Omit<Document, 'customerId' | 'cae'> & { supplierId: Id }
+export type SupplierPayment = Omit<Receipt, 'customerId'> & { supplierId: Id }
+
+export interface Book {
   customers: Customer[]
   documents: Document[]
   receipts: Receipt[]
+}
+
+export interface Data extends Book {
+  suppliers: Supplier[]
+  bills: Bill[]
+  supplierPayments: SupplierPayment[]
   users: User[]
 }

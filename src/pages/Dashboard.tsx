@@ -4,12 +4,15 @@ import { useData } from '../data/repository'
 import { daysBetween, localToday } from '../domain/dates'
 import { formatDate, formatDateShort, money, moneyShort, moneyWhole, timeAgo } from '../domain/format'
 import { BUCKETS, dashboard, documentLabel, linesTotal, openItems, receiptLabel } from '../domain/ledger'
+import type { Book } from '../domain/types'
+import { payablesBook } from '../domain/payables'
 import { Badge, BUCKET_COLOR, BucketBar, Card, cx, SectionTitle } from '../ui/ui'
 
 export function Dashboard() {
   const d = useData()
   const today = localToday()
   const p = useMemo(() => dashboard(d, today), [d, today])
+  const book = useMemo(() => payablesBook(d), [d])
   const gross = p.overdue + p.current
   const overduePct = gross > 0 ? Math.round((p.overdue / gross) * 100) : 0
   const maxDebt = Math.max(1, ...p.ranking.map((r) => r.summary.balance))
@@ -19,6 +22,7 @@ export function Dashboard() {
   const activity = useMemo(() => {
     const userName = (id: string) => d.users.find((u) => u.id === id)?.name ?? '—'
     const customerName = (id: string) => d.customers.find((c) => c.id === id)?.legalName ?? ''
+    const supplierName = (id: string) => d.suppliers.find((s) => s.id === id)?.legalName ?? ''
     const events = [
       ...d.documents
         .filter((c) => c.type !== 'OB')
@@ -28,7 +32,7 @@ export function Dashboard() {
           what: `cargó ${documentLabel(c)}`,
           isDoc: true,
           customer: customerName(c.customerId),
-          customerId: c.customerId,
+          href: `#/clientes/${c.customerId}`,
           amount: c.total,
           voided: !!c.audit.voided,
         })),
@@ -38,9 +42,29 @@ export function Dashboard() {
         what: `registró ${receiptLabel(r).toLowerCase()}`,
         isDoc: false,
         customer: customerName(r.customerId),
-        customerId: r.customerId,
+        href: `#/clientes/${r.customerId}`,
         amount: linesTotal(r.lines),
         voided: !!r.audit.voided,
+      })),
+      ...d.bills.map((b) => ({
+        at: b.audit.createdAt,
+        who: userName(b.audit.createdBy),
+        what: `cargó factura recibida ${documentLabel(b)}`,
+        isDoc: true,
+        customer: supplierName(b.supplierId),
+        href: `#/proveedores/${b.supplierId}`,
+        amount: b.total,
+        voided: !!b.audit.voided,
+      })),
+      ...d.supplierPayments.map((x) => ({
+        at: x.audit.createdAt,
+        who: userName(x.audit.createdBy),
+        what: 'registró un pago',
+        isDoc: false,
+        customer: supplierName(x.supplierId),
+        href: `#/proveedores/${x.supplierId}`,
+        amount: linesTotal(x.lines),
+        voided: !!x.audit.voided,
       })),
     ]
     return events.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 7)
@@ -51,7 +75,7 @@ export function Dashboard() {
       <Card className="overflow-hidden">
         <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:p-8">
           <div>
-            <p className="text-muted text-sm">Total a cobrar hoy, {formatDate(today)}</p>
+            <p className="text-muted text-sm">Nos deben hoy, {formatDate(today)}</p>
             <p className="num mt-2 text-[clamp(36px,4.6vw,50px)] leading-[1.05] font-semibold tracking-[-0.035em]">
               {moneyWhole(p.totalReceivable)}
             </p>
@@ -90,15 +114,17 @@ export function Dashboard() {
             value={moneyShort(p.collectedThisMonth)}
             note={p.withheldThisMonth ? `+ ${moneyShort(p.withheldThisMonth)} en retenciones` : undefined}
           />
-          <Stat title="Facturas pendientes" value={String(p.openInvoices)} />
+          <Stat title="Facturas por cobrar" value={String(p.openInvoices)} />
           <Stat title="Clientes con deuda" value={`${p.customersWithDebt} de ${p.activeCustomers}`} />
           <Stat
-            title="Vencen esta semana"
+            title="A cobrar esta semana"
             value={moneyShort(dueSoon.reduce((s, x) => s + x.balance, 0))}
             note={`${dueSoon.length} facturas`}
           />
         </div>
       </Card>
+
+      <PayablesCard book={book} today={today} />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card>
@@ -109,7 +135,7 @@ export function Dashboard() {
               </a>
             }
           >
-            Quién debe más
+            Quién nos debe más
           </SectionTitle>
           <ul className="pb-3">
             {p.ranking
@@ -140,7 +166,7 @@ export function Dashboard() {
 
         <div className="flex flex-col gap-6">
           <Card>
-            <SectionTitle>Vencen en los próximos 7 días</SectionTitle>
+            <SectionTitle>Cobros que vencen en 7 días</SectionTitle>
             {dueSoon.length === 0 ? (
               <p className="text-muted px-6 py-6 text-sm">No vence nada esta semana.</p>
             ) : (
@@ -177,7 +203,7 @@ export function Dashboard() {
                     <div className={cx('truncate', a.voided && 'line-through opacity-60')}>
                       <b className="font-medium">{a.who}</b> {a.what}
                     </div>
-                    <a href={`#/clientes/${a.customerId}`} className="text-muted block truncate text-xs hover:underline">
+                    <a href={a.href} className="text-muted block truncate text-xs hover:underline">
                       {a.customer}
                     </a>
                   </div>
@@ -193,6 +219,52 @@ export function Dashboard() {
       </div>
       <p className="text-muted text-xs">Prototipo con clientes e importes inventados.</p>
     </div>
+  )
+}
+
+function PayablesCard({ book, today }: { book: Book; today: string }) {
+  const p = useMemo(() => dashboard(book, today), [book, today])
+  const bills = useMemo(() => openItems(book, today), [book, today])
+  const nextWeek = bills.filter((b) => b.daysOverdue <= 0 && b.daysOverdue >= -7).reduce((s, b) => s + b.balance, 0)
+  return (
+    <Card>
+      <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:p-8">
+        <div>
+          <p className="text-muted text-sm">Debemos a proveedores</p>
+          <p className="num mt-2 text-[clamp(28px,3.4vw,36px)] leading-[1.05] font-semibold tracking-[-0.03em]">
+            {moneyWhole(p.totalReceivable)}
+          </p>
+          <p className="mt-3 text-[15px]">
+            <span className={cx('font-semibold', p.overdue > 0 && 'text-bad')}>{moneyWhole(p.overdue)} vencido</span>
+            <span className="text-muted"> · {moneyWhole(nextWeek)} vence en 7 días</span>
+          </p>
+        </div>
+        <div>
+          <div className="mb-2 flex items-baseline justify-between">
+            <p className="text-sm font-medium">Lo próximo a pagar</p>
+            <a href="#/pagos" className="text-brand-800 text-sm hover:underline">
+              Ver todas
+            </a>
+          </div>
+          {bills.length === 0 && <p className="text-muted text-sm">No hay facturas pendientes de pago.</p>}
+          <ul>
+            {bills.slice(0, 4).map((b) => (
+              <li key={b.document.id} className="flex items-center gap-3 py-1.5 text-sm">
+                <a href={`#/proveedores/${b.document.customerId}`} className="min-w-0 flex-1 truncate hover:underline">
+                  {book.customers.find((s) => s.id === b.document.customerId)?.legalName}
+                </a>
+                <span className={cx('text-xs', b.daysOverdue > 0 ? 'text-bad' : 'text-muted')}>
+                  {b.daysOverdue > 0
+                    ? `venció el ${formatDateShort(b.document.dueDate)}`
+                    : `vence el ${formatDateShort(b.document.dueDate)}`}
+                </span>
+                <span className="num w-24 text-right font-medium">{moneyWhole(b.balance)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Card>
   )
 }
 

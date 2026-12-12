@@ -8,9 +8,11 @@ import {
   LogOut,
   Menu,
   Plus,
+  ReceiptText,
   RotateCcw,
   Route,
   Search,
+  Store,
   Truck,
   UserRound,
   Wallet,
@@ -34,6 +36,8 @@ import type { Id } from './domain/types'
 import { CustomerForm } from './features/CustomerForm'
 import { DocumentViewer } from './features/DocumentViewer'
 import { RecordPayment } from './features/RecordPayment'
+import { RecordBill } from './features/RecordBill'
+import { PaySupplier } from './features/PaySupplier'
 import { UploadDocument } from './features/UploadDocument'
 import { VoidRecord } from './features/VoidRecord'
 import { Aging } from './pages/Aging'
@@ -43,18 +47,28 @@ import { CustomerDetail } from './pages/CustomerDetail'
 import { Customers } from './pages/Customers'
 import { Dashboard } from './pages/Dashboard'
 import { Documents } from './pages/Documents'
+import { Payables } from './pages/Payables'
+import { SupplierDetail } from './pages/SupplierDetail'
+import { Suppliers } from './pages/Suppliers'
 import { Logo } from './ui/Logo'
 import { Button, cx, ToastProvider, useToast } from './ui/ui'
 
 const NAV: { group: string; items: { route: string; label: string; icon: ReactNode; soon?: boolean }[] }[] = [
   { group: '', items: [{ route: 'inicio', label: 'Inicio', icon: <Home size={18} /> }] },
   {
-    group: 'Cuentas corrientes',
+    group: 'Nos deben',
     items: [
       { route: 'clientes', label: 'Clientes', icon: <Building2 size={18} /> },
       { route: 'comprobantes', label: 'Facturas y notas', icon: <FileText size={18} /> },
       { route: 'cobranzas', label: 'Cobranzas', icon: <Wallet size={18} /> },
       { route: 'antiguedad', label: 'Antigüedad de deuda', icon: <BarChart3 size={18} /> },
+    ],
+  },
+  {
+    group: 'Debemos',
+    items: [
+      { route: 'proveedores', label: 'Proveedores', icon: <Store size={18} /> },
+      { route: 'pagos', label: 'Facturas a pagar', icon: <ReceiptText size={18} /> },
     ],
   },
   {
@@ -170,6 +184,10 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         return <Collections />
       case 'antiguedad':
         return <Aging />
+      case 'proveedores':
+        return route[1] ? <SupplierDetail id={route[1]} /> : <Suppliers />
+      case 'pagos':
+        return <Payables />
       case 'viajes':
       case 'flota':
       case 'choferes':
@@ -232,7 +250,11 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
               <Menu size={20} />
             </button>
             <CustomerSearch />
-            <QuickActions customerId={route[0] === 'clientes' ? route[1] : undefined} />
+            {route[0] === 'proveedores' || route[0] === 'pagos' ? (
+              <PayableActions supplierId={route[0] === 'proveedores' ? route[1] : undefined} />
+            ) : (
+              <QuickActions customerId={route[0] === 'clientes' ? route[1] : undefined} />
+            )}
           </div>
         </header>
         <main id="main" className="print-full px-4 pt-2 pb-10 lg:px-8">
@@ -247,12 +269,27 @@ function QuickActions({ customerId }: { customerId?: Id }) {
   const actions = useActions()
   return (
     <div className="flex shrink-0 gap-2">
-      <Button icon={<FileText size={16} />} onClick={() => actions.uploadDocument({ customerId })} aria-label="Cargar factura">
-        <span className="hidden sm:inline">Cargar factura</span>
+      <Button icon={<FileText size={16} />} onClick={() => actions.uploadDocument({ customerId })} aria-label="Cargar factura emitida">
+        <span className="hidden sm:inline">Cargar factura emitida</span>
       </Button>
       <Button variant="primary" icon={<Plus size={16} />} onClick={() => actions.recordPayment({ customerId })}>
         <span className="hidden sm:inline">Registrar cobro</span>
         <span className="sm:hidden">Cobro</span>
+      </Button>
+    </div>
+  )
+}
+
+function PayableActions({ supplierId }: { supplierId?: Id }) {
+  const actions = useActions()
+  return (
+    <div className="flex shrink-0 gap-2">
+      <Button icon={<ReceiptText size={16} />} onClick={() => actions.recordBill({ supplierId })} aria-label="Cargar factura recibida">
+        <span className="hidden sm:inline">Cargar factura recibida</span>
+      </Button>
+      <Button variant="primary" icon={<Plus size={16} />} onClick={() => actions.paySupplier({ supplierId })}>
+        <span className="hidden sm:inline">Registrar pago</span>
+        <span className="sm:hidden">Pago</span>
       </Button>
     </div>
   )
@@ -297,7 +334,7 @@ function UserMenu({ onSignOut }: { onSignOut: () => void }) {
 }
 
 function CustomerSearch() {
-  const { customers } = useData()
+  const { customers, suppliers } = useData()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -305,15 +342,20 @@ function CustomerSearch() {
     const q = query.trim().toLowerCase()
     if (!q) return []
     const digits = q.replace(/\D/g, '')
-    return customers.filter((c) => c.legalName.toLowerCase().includes(q) || (digits.length >= 3 && c.cuit.includes(digits))).slice(0, 7)
-  }, [query, customers])
+    return [
+      ...customers.map((account) => ({ account, kind: 'Cliente', route: `clientes/${account.id}` })),
+      ...suppliers.map((account) => ({ account, kind: 'Proveedor', route: `proveedores/${account.id}` })),
+    ]
+      .filter(({ account: a }) => a.legalName.toLowerCase().includes(q) || (digits.length >= 3 && a.cuit.includes(digits)))
+      .slice(0, 7)
+  }, [query, customers, suppliers])
   useEffect(() => {
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
   }, [])
-  const choose = (id: Id) => {
-    navigate(`clientes/${id}`)
+  const choose = (route: string) => {
+    navigate(route)
     setQuery('')
     setOpen(false)
   }
@@ -328,17 +370,19 @@ function CustomerSearch() {
           setOpen(true)
         }}
         onFocus={() => setOpen(true)}
-        onKeyDown={(e) => e.key === 'Enter' && results[0] && choose(results[0].id)}
-        placeholder="Buscar cliente por nombre o CUIT"
+        onKeyDown={(e) => e.key === 'Enter' && results[0] && choose(results[0].route)}
+        placeholder="Buscar cliente o proveedor"
         className="shadow-card focus:border-brand-700 min-h-10 w-full max-w-md rounded-lg border border-transparent bg-white pr-3 pl-9 text-[15px] focus:outline-none"
       />
       {open && query && (
         <div className="border-rule absolute top-full left-0 z-30 mt-1 w-full max-w-md overflow-hidden rounded-xl border bg-white shadow-xl">
           {results.length === 0 && <div className="text-muted px-4 py-3 text-sm">Sin resultados</div>}
-          {results.map((c) => (
-            <button key={c.id} onClick={() => choose(c.id)} className="hover:bg-wash flex w-full flex-col px-4 py-2.5 text-left">
-              <span className="text-sm font-medium">{c.legalName}</span>
-              <span className="text-muted text-xs">CUIT {formatCuit(c.cuit)}</span>
+          {results.map(({ account, kind, route }) => (
+            <button key={route} onClick={() => choose(route)} className="hover:bg-wash flex w-full flex-col px-4 py-2.5 text-left">
+              <span className="text-sm font-medium">{account.legalName}</span>
+              <span className="text-muted text-xs">
+                {kind} · CUIT {formatCuit(account.cuit)}
+              </span>
             </button>
           ))}
         </div>
@@ -353,6 +397,9 @@ type Dialog =
   | { kind: 'void'; target: VoidableKind; id: Id }
   | { kind: 'view'; id: Id }
   | { kind: 'customer'; id?: Id }
+  | { kind: 'bill'; supplierId?: Id }
+  | { kind: 'pay'; supplierId?: Id; billId?: Id }
+  | { kind: 'supplier'; id?: Id }
 
 function ActionsProvider({ children }: { children: ReactNode }) {
   const [dialogs, setDialogs] = useState<Dialog[]>([])
@@ -366,6 +413,10 @@ function ActionsProvider({ children }: { children: ReactNode }) {
       viewDocument: (id) => open({ kind: 'view', id }),
       newCustomer: () => open({ kind: 'customer' }),
       editCustomer: (id) => open({ kind: 'customer', id }),
+      recordBill: (o) => open({ kind: 'bill', ...o }),
+      paySupplier: (o) => open({ kind: 'pay', ...o }),
+      newSupplier: () => open({ kind: 'supplier' }),
+      editSupplier: (id) => open({ kind: 'supplier', id }),
     }),
     [open],
   )
@@ -380,6 +431,9 @@ function ActionsProvider({ children }: { children: ReactNode }) {
       {top?.kind === 'void' && <VoidRecord key={dialogs.length} kind={top.target} id={top.id} onClose={close} />}
       {top?.kind === 'view' && <DocumentViewer key={dialogs.length} id={top.id} onClose={close} />}
       {top?.kind === 'customer' && <CustomerForm key={dialogs.length} id={top.id} onClose={close} />}
+      {top?.kind === 'supplier' && <CustomerForm key={dialogs.length} id={top.id} supplier onClose={close} />}
+      {top?.kind === 'bill' && <RecordBill key={dialogs.length} supplierId={top.supplierId} onClose={close} />}
+      {top?.kind === 'pay' && <PaySupplier key={dialogs.length} supplierId={top.supplierId} billId={top.billId} onClose={close} />}
     </ActionsContext.Provider>
   )
 }

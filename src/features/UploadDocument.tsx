@@ -201,7 +201,7 @@ export function UploadDocument({ customerId: presetCustomerId, onClose }: { cust
     }
   }
 
-  const title = step === 'pick' ? 'Cargar factura o nota de crédito' : extraction ? 'Revisá los datos leídos' : 'Carga manual'
+  const title = step === 'pick' ? 'Cargar factura o nota de crédito emitida' : extraction ? 'Revisá los datos leídos' : 'Carga manual'
   const subtitle =
     step === 'pick'
       ? 'Arrastrá el PDF que descargaste de ARCA. Los datos se completan solos.'

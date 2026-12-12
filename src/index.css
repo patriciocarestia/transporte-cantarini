@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #17202e;
+  --color-muted: #5f6b7c;
+  --color-rule: #e9edf2;
+  --color-paper: #ffffff;
+  --color-wash: #f6f8fa;
+  --color-canvas: #f2f5f8;
+  --color-line: #d9e0e8;
+  --shadow-card: 0 0 0 1px rgb(23 32 46 / 0.04), 0 1px 2px rgb(23 32 46 / 0.04), 0 4px 16px rgb(23 32 46 / 0.03);
+  --color-brand-950: #0a5496;
+  --color-brand-900: #084a85;
+  --color-brand-800: #0a5ca6;
+  --color-brand-700: #1673c4;
+  --color-brand-100: #d3e6f8;
+  --color-brand-50: #eaf3fc;
+  --color-late-1: #f0bd4f;
+  --color-late-2: #e98f45;
+  --color-late-3: #d75f45;
+  --color-late-4: #a6343a;
+  --color-bad: #b42318;
+  --color-good: #0b7a4b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+input,
+select,
+textarea {
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  html {
+    font-size: 11.5px;
+    print-color-adjust: exact;
+  }
+  html,
+  body,
+  #root,
+  #root > div {
+    height: auto !important;
+  }
+  body {
+    background: white;
+    font-size: 11.5px;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-full {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-full,
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+  .shadow-card {
+    border: 1px solid var(--color-rule);
+    box-shadow: none;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  tfoot {
+    display: table-row-group;
+  }
+}

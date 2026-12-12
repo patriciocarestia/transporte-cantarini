@@ -116,17 +116,17 @@ export function PaySupplier({ supplierId: preset, billId, onClose }: { supplierI
               ))}
             </Select>
           </Field>
-          <Field label="Sale de">
+          <Field label="N° de operación o cheque">
+            <Input id="pay-reference" value={reference} onChange={(e) => setReference(e.target.value)} />
+          </Field>
+          <Field label="Sale de" className="sm:col-span-2">
             <Select id="pay-account" value={account} onChange={(e) => setAccount(e.target.value)}>
               {BANK_ACCOUNTS.map((a) => (
                 <option key={a}>{a}</option>
               ))}
             </Select>
           </Field>
-          <Field label="N° de operación o cheque">
-            <Input id="pay-reference" value={reference} onChange={(e) => setReference(e.target.value)} />
-          </Field>
-          <Field label="Observaciones">
+          <Field label="Observaciones" className="sm:col-span-2">
             <Input id="pay-notes" placeholder="Opcional" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
         </div>

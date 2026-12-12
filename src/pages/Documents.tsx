@@ -94,12 +94,12 @@ export function Documents() {
               className="pl-9"
             />
           </div>
-          <Select id="documents-kind" value={kind} onChange={(e) => setKind(e.target.value as Kind)} className="w-auto!">
+          <Select id="documents-kind" value={kind} onChange={(e) => setKind(e.target.value as Kind)} className="w-fit">
             <option value="all">Facturas y notas</option>
             <option value="invoices">Solo facturas</option>
             <option value="credit">Solo notas de crédito</option>
           </Select>
-          <Select id="documents-status" value={status} onChange={(e) => setStatus(e.target.value as Status)} className="w-auto!">
+          <Select id="documents-status" value={status} onChange={(e) => setStatus(e.target.value as Status)} className="w-fit">
             <option value="all">Cualquier estado</option>
             <option value="open">Pendientes de cobro</option>
             <option value="paid">Cobradas</option>

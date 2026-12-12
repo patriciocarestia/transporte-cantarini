@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import {
   createContext,
   useCallback,
@@ -111,7 +111,7 @@ export function Field({
 }
 
 const inputStyle =
-  'min-h-10 w-full rounded-lg border border-line bg-white px-3 text-[15px] text-ink placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-wash'
+  'min-h-10 w-full rounded-lg border border-line bg-white px-3 text-[15px] text-ink placeholder:text-slate-400 focus:border-brand-700 focus:outline-none disabled:bg-wash'
 
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...p} className={cx(inputStyle, className)} />
@@ -119,9 +119,12 @@ export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>
 
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...p} className={cx(inputStyle, 'pr-8', className)}>
-      {children}
-    </select>
+    <span className={cx('relative block', className)}>
+      <select {...p} className={cx(inputStyle, 'cursor-pointer appearance-none pr-10 text-ellipsis')}>
+        {children}
+      </select>
+      <ChevronDown size={16} className="text-muted pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2" />
+    </span>
   )
 }
 
@@ -181,7 +184,7 @@ export function Modal({
     const previous = document.activeElement as HTMLElement | null
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
-    ref.current?.querySelector<HTMLElement>('input,select,textarea,button')?.focus()
+    ref.current?.focus()
     return () => {
       document.removeEventListener('keydown', onKey)
       previous?.focus?.()
@@ -195,9 +198,10 @@ export function Modal({
       <div
         ref={ref}
         role="dialog"
+        tabIndex={-1}
         aria-modal
         aria-labelledby={titleId}
-        className={cx('flex max-h-[94vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl', width)}
+        className={cx('flex max-h-[94vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl outline-none sm:rounded-2xl', width)}
       >
         <header className="border-rule flex items-start justify-between gap-4 border-b px-6 py-4">
           <div className="min-w-0">

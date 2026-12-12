@@ -193,7 +193,7 @@ export function RecordPayment({
                     <X size={16} />
                   </button>
                 </div>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                   {l.kind === 'payment' ? (
                     <>
                       <Select

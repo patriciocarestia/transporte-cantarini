@@ -76,7 +76,7 @@ export function Collections() {
           <p className="text-muted text-sm">Cobros recibidos y retenciones sufridas</p>
         </div>
         <div className="flex gap-2">
-          <Select id="collections-period" value={period} onChange={(e) => setPeriod(e.target.value as Period)} className="w-auto!">
+          <Select id="collections-period" value={period} onChange={(e) => setPeriod(e.target.value as Period)} className="w-fit">
             <option value="month">Este mes</option>
             <option value="previous">Mes anterior</option>
             <option value="last90">Últimos 90 días</option>

@@ -362,7 +362,7 @@ export function UploadDocument({ customerId: presetCustomerId, onClose }: { cust
                   <Button icon={<UserPlus size={15} />} onClick={createCustomerFromPdf}>
                     Crear cliente
                   </Button>
-                  <Select id="upload-other-customer" value="" onChange={(e) => set('customerId', e.target.value)} className="w-auto!">
+                  <Select id="upload-other-customer" value="" onChange={(e) => set('customerId', e.target.value)} className="w-fit">
                     <option value="">o elegir uno existente…</option>
                     {sortedCustomers.map((c) => (
                       <option key={c.id} value={c.id}>

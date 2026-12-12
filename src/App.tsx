@@ -2,6 +2,7 @@ import {
   BarChart3,
   Building2,
   ChevronDown,
+  Download,
   FileText,
   Fuel,
   Home,
@@ -30,6 +31,7 @@ import {
   UserContext,
   type Actions,
 } from './app/context'
+import { useInstall } from './app/install'
 import { repo, useData, type VoidableKind } from './data/repository'
 import { formatCuit } from './domain/format'
 import type { Id } from './domain/types'
@@ -299,10 +301,23 @@ function UserMenu({ onSignOut }: { onSignOut: () => void }) {
   const [open, setOpen] = useState(false)
   const me = useCurrentUser()
   const toast = useToast()
+  const install = useInstall()
   return (
     <div className="relative p-3">
       {open && (
         <div className="text-ink absolute right-3 bottom-full left-3 mb-2 overflow-hidden rounded-xl bg-white shadow-xl">
+          {install && (
+            <button
+              className="border-rule hover:bg-wash flex w-full items-center gap-2 border-b px-4 py-3 text-left text-sm"
+              onClick={() => {
+                setOpen(false)
+                if (install.kind === 'prompt') install.install()
+                else toast('En Safari, tocá Compartir y después "Agregar a inicio".', 'info')
+              }}
+            >
+              <Download size={16} /> Instalar app
+            </button>
+          )}
           <button
             className="hover:bg-wash flex w-full items-center gap-2 px-4 py-3 text-left text-sm"
             onClick={() => {

@@ -52,6 +52,13 @@ select,
 textarea {
   font-size: 15px;
 }
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
